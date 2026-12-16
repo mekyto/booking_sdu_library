@@ -168,3 +168,13 @@ def test_qr_check_in(client):
     else:
         assert first.status_code == 422
     assert client.get(f"/bookings/check-in/{uuid4()}", headers=admin).status_code == 404
+
+
+def test_coordinator_from_environment(client, monkeypatch):
+    username = uuid4().hex + "@sdu.edu.kz"
+    data = dict(username=username, password=secrets.token_hex(12))
+    assert client.post("/auth/register", json=data).status_code == 201
+    headers = {"Authorization": "Bearer " + client.post("/auth/login", json=data).json()["access_token"]}
+    assert client.get("/auth/me", headers=headers).json()["coordinator"] is False
+    monkeypatch.setenv("COORDINATOR_EMAILS", "other@sdu.edu.kz, " + username.upper())
+    assert client.get("/auth/me", headers=headers).json()["coordinator"] is True

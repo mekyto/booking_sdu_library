@@ -83,7 +83,12 @@ def current_user(auth: HTTPAuthorizationCredentials | None = Depends(bearer), db
     user = db.execute("SELECT id, username, coordinator FROM users WHERE id=%s", (user_id,)).fetchone()
     if not user or not SDU_EMAIL.fullmatch(user["username"]):
         raise unauthorized()
+    user["coordinator"] = user["coordinator"] or user["username"] in coordinator_emails()
     return user
+
+
+def coordinator_emails():
+    return {e.strip().lower() for e in os.environ.get("COORDINATOR_EMAILS", "").split(",") if e.strip()}
 
 
 @router.get("/me")
